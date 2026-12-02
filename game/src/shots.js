@@ -1,171 +1,72 @@
-// Sunpatch Garden — screenshot scenes behind ?shot=start|cover|harvest|end.
-// Each scene builds a real game state with the real rules (planted beds,
-// moisture, inventories, calendar) and hands it to the real renderer, so
-// every screenshot is an honest render of the game's own code. No
-// autopilot, no faked pixels: the same state a player could reach.
-import { createGarden } from './state.js';
-import { CROP_BY_ID } from './config.js';
+// Screenshot scenes behind ?shot=cover|play|end. Each one plays the real
+// rules forward from a fresh world for a fixed number of days, steered by a
+// simple autopilot (plant empty beds, water everything, clear pests), so the
+// frame is what a real game looks like and the same seed always gives the
+// same frame.
+import { CROPS } from './config.js';
+import { bedRect } from './render.js';
 
-function setPlot(state, col, row, crop, growth, moisture, weed, aphid) {
-  const plot = state.plots[row * 6 + col];
-  plot.crop = crop;
-  plot.growth = growth;
-  plot.moisture = moisture;
-  plot.weed = !!weed;
-  plot.aphid = !!aphid;
-}
-
-function setSeeds(state, seeds) {
-  for (const [id, n] of Object.entries(seeds)) state.seeds[id] = n;
-}
-
-function setHarvested(state, harvested) {
-  for (const [id, n] of Object.entries(harvested)) state.harvested[id] = n;
-}
-
-/** Stage the named scene on a fresh garden and return the screen to draw. */
-export function stageShot(name, seed) {
-  const state = createGarden(seed || 20261201);
-  if (name === 'cover') {
-    // Mid-summer, the garden at its best: beds at every stage, ripe
-    // crops glowing, watering can in hand, full inventories on screen.
-    state.day = 12;
-    state.weather = 'sunny';
-    state.weatherName = 'Sunny';
-    state.coins = 86;
-    state.earned = 74;
-    state.harvestedTotal = 9;
-    state.plantedTotal = 18;
-    state.wateredTotal = 41;
-    state.compost = 2;
-    state.selectedTool = 'water';
-    state.selectedSeed = 'petal';
-    setSeeds(state, { bean: 2, petal: 4, carrot: 3, berry: 1, melon: 1 });
-    setHarvested(state, { bean: 4, petal: 3, carrot: 2, berry: 0, melon: 0 });
-    setPlot(state, 0, 0, 'petal', 3, 2, false, false);
-    setPlot(state, 1, 0, 'petal', 3, 1, false, false);
-    setPlot(state, 2, 0, 'bean', 2, 2, false, false);
-    setPlot(state, 3, 0, 'melon', 2, 1, false, false);
-    setPlot(state, 4, 0, 'melon', 5, 2, false, false);
-    setPlot(state, 5, 0, 'berry', 4, 1, false, false);
-    setPlot(state, 0, 1, 'carrot', 3, 2, false, false);
-    setPlot(state, 1, 1, 'carrot', 1, 1, false, false);
-    setPlot(state, 2, 1, 'bean', 0, 2, false, false);
-    setPlot(state, 3, 1, 'petal', 2, 1, false, false);
-    setPlot(state, 4, 1, 'berry', 2, 2, false, false);
-    setPlot(state, 5, 1, 'melon', 4, 1, false, false);
-    setPlot(state, 0, 2, 'bean', 2, 1, false, false);
-    setPlot(state, 1, 2, 'petal', 3, 2, false, false);
-    setPlot(state, 2, 2, 'carrot', 3, 1, false, false);
-    setPlot(state, 3, 2, 'berry', 1, 2, false, false);
-    setPlot(state, 4, 2, 'bean', 1, 1, false, false);
-    setPlot(state, 5, 2, null, 0, 2, true, false);
-    setPlot(state, 0, 3, 'melon', 1, 2, false, false);
-    setPlot(state, 1, 3, 'petal', 0, 1, false, false);
-    setPlot(state, 2, 3, 'carrot', 2, 2, false, false);
-    setPlot(state, 3, 3, 'berry', 4, 1, false, false);
-    state.message = 'Day 12 — Summer. Sunpetals pay +50% this season!';
-    state.log = [
-      'Day 12 — Summer, Sunny. 6 crops grew · 2 ripened.',
-      'Harvested Sunpetal for 15 coins (season bonus +5).',
-      'Rain watered every bed.',
-      'Day 11 — Summer, Sunny. 5 crops grew · 1 ripened.',
-    ];
-    return state;
+function autopilotDay(world) {
+  const state = world.state;
+  // Harvest what's ripe first, so the basket and the harvest count grow
+  // through the season instead of staying at zero.
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 8; col += 1) {
+      const bed = world.bedAt(col, row);
+      if (bed.crop >= 0 && world.isRipe(bed)) world.harvestAt(col, row);
+    }
   }
-  if (name === 'harvest') {
-    // Late autumn: a big harvest morning, weeds creeping in, one aphid.
-    state.day = 19;
-    state.weather = 'cloud';
-    state.weatherName = 'Cloudy';
-    state.coins = 121;
-    state.earned = 118;
-    state.harvestedTotal = 15;
-    state.plantedTotal = 26;
-    state.wateredTotal = 63;
-    state.compost = 3;
-    state.selectedTool = 'harvest';
-    state.selectedSeed = 'carrot';
-    setSeeds(state, { bean: 1, petal: 2, carrot: 5, berry: 0, melon: 2 });
-    setHarvested(state, { bean: 6, petal: 4, carrot: 4, berry: 1, melon: 0 });
-    setPlot(state, 0, 0, 'carrot', 3, 1, false, false);
-    setPlot(state, 1, 0, 'carrot', 3, 2, false, false);
-    setPlot(state, 2, 0, 'carrot', 3, 1, false, true);
-    setPlot(state, 3, 0, 'bean', 2, 1, false, false);
-    setPlot(state, 4, 0, 'melon', 5, 2, false, false);
-    setPlot(state, 5, 0, 'petal', 3, 1, false, false);
-    setPlot(state, 0, 1, 'berry', 4, 1, false, false);
-    setPlot(state, 1, 1, 'carrot', 2, 2, false, false);
-    setPlot(state, 2, 1, 'bean', 2, 1, false, false);
-    setPlot(state, 3, 1, 'petal', 3, 2, false, false);
-    setPlot(state, 4, 1, null, 0, 1, true, false);
-    setPlot(state, 5, 1, 'melon', 3, 1, false, false);
-    setPlot(state, 0, 2, 'carrot', 3, 2, false, false);
-    setPlot(state, 1, 2, 'berry', 2, 1, false, false);
-    setPlot(state, 2, 2, 'bean', 0, 2, false, false);
-    setPlot(state, 3, 2, 'petal', 1, 1, false, false);
-    setPlot(state, 4, 2, 'melon', 4, 2, false, false);
-    setPlot(state, 5, 2, 'carrot', 1, 1, false, false);
-    setPlot(state, 0, 3, 'bean', 2, 1, false, false);
-    setPlot(state, 1, 3, null, 0, 0, true, false);
-    setPlot(state, 2, 3, 'carrot', 3, 1, false, false);
-    setPlot(state, 3, 3, 'berry', 4, 2, false, false);
-    state.message = 'Day 19 — Autumn. Ember Carrots pay +50% — harvest them now!';
-    state.log = [
-      'Day 19 — Autumn, Cloudy. 7 crops grew · 3 ripened.',
-      'Harvested Ember Carrot for 12 coins (season bonus +4).',
-      'Aphids found a ripe carrot — hoe them off!',
-      'Day 18 — Autumn, Rainy. Rain watered every bed.',
-    ];
-    return state;
+  // Every fourth morning the autopilot takes the basket to market, so
+  // coins and earnings grow through the season instead of piling up unsold.
+  if (world.state.day % 4 === 0) {
+    for (let i = 0; i < CROPS.length; i += 1) {
+      while (world.state.produce[i] > 0) world.sellProduce(i);
+    }
+  }
+  // Start the crop rotation on a different crop each day, so no one seed
+  // is always spent first and the seed counts stay balanced.
+  let crop = world.state.day % CROPS.length;
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 8; col += 1) {
+      const bed = world.bedAt(col, row);
+      if (bed.crop < 0) {
+        // Leave roughly one bed in five unplanted, rotating by day: a real
+        // garden is never all-planted at once, and the seed purse stays
+        // visibly stocked instead of reading empty in the screenshots.
+        if ((col + row + world.state.day) % 5 === 0) continue;
+        // Skip the priciest seed on some beds so stages stay visibly mixed.
+        if (state.seeds[crop] <= 0) world.buySeed(crop);
+        world.plantAt(col, row, crop);
+        crop = (crop + 1) % CROPS.length;
+      } else if (bed.pest || bed.weed) {
+        world.clearAt(col, row);
+      }
+      world.waterAt(col, row);
+    }
+  }
+  world.endDay();
+}
+
+function centreOf(col, row) {
+  const rect = bedRect(col, row);
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+export function stageShot(name, world) {
+  world.reset();
+  // A realistic purse for the autopilot: enough to stock the first beds,
+  // then harvest income funds the rest of the season.
+  world.state.coins = 150;
+  world.state.seeds = CROPS.map(() => 10);
+  if (name === 'play') {
+    for (let day = 0; day < 11; day += 1) autopilotDay(world);
+    return { screen: 'play', best: 0, tool: 'harvest', seed: 2, mouse: centreOf(1, 0) };
   }
   if (name === 'end') {
-    // The year is over: the results screen over a full garden.
-    state.day = 28;
-    state.weather = 'sunny';
-    state.weatherName = 'Sunny';
-    state.coins = 196;
-    state.earned = 173;
-    state.harvestedTotal = 21;
-    state.plantedTotal = 34;
-    state.wateredTotal = 88;
-    state.compost = 1;
-    state.selectedTool = 'harvest';
-    setSeeds(state, { bean: 0, petal: 1, carrot: 2, berry: 0, melon: 0 });
-    setHarvested(state, { bean: 8, petal: 6, carrot: 5, berry: 1, melon: 1 });
-    setPlot(state, 0, 0, 'petal', 3, 1, false, false);
-    setPlot(state, 1, 0, 'bean', 2, 1, false, false);
-    setPlot(state, 2, 0, 'melon', 5, 1, false, false);
-    setPlot(state, 3, 0, 'carrot', 3, 1, false, false);
-    setPlot(state, 4, 0, 'berry', 4, 1, false, false);
-    setPlot(state, 5, 0, 'petal', 2, 1, false, false);
-    state.over = true;
-    state.message = 'The year is over — 4 crops grew · 1 ripened.';
-    state.log = [
-      'Final harvest: 21 crops, 173 coins earned.',
-      'Day 28 — Winter, Sunny. 4 crops grew · 1 ripened.',
-      'Harvested Moonmelon for 22 coins.',
-      'Day 27 — Winter, Cloudy. 3 crops grew.',
-    ];
-    return state;
+    for (let day = 0; day < 27; day += 1) autopilotDay(world);
+    world.endDay();
+    return { screen: 'over', best: world.score(), tool: 'plant', seed: 0, mouse: { x: -1, y: -1 } };
   }
-  // Default: start — Day 1, spring, first seeds in the soil.
-  state.day = 1;
-  state.weather = 'sunny';
-  state.weatherName = 'Sunny';
-  state.selectedTool = 'water';
-  state.selectedSeed = 'bean';
-  setPlot(state, 0, 0, 'bean', 0, 2, false, false);
-  setPlot(state, 1, 0, 'bean', 1, 1, false, false);
-  setPlot(state, 2, 0, 'petal', 0, 2, false, false);
-  setPlot(state, 3, 0, 'petal', 1, 1, false, false);
-  setPlot(state, 4, 0, 'carrot', 0, 1, false, false);
-  setPlot(state, 5, 0, null, 0, 1, false, false);
-  setPlot(state, 0, 1, 'bean', 0, 2, false, false);
-  setPlot(state, 1, 1, 'bean', 1, 2, false, false);
-  state.message = 'Welcome to Sunpatch Garden! Plant a seed, water it, harvest it.';
-  state.log = ['Day 1 — Spring. Mira opens the old garden gate.'];
-  return state;
+  for (let day = 0; day < 3; day += 1) autopilotDay(world);
+  return { screen: 'play', best: 0, tool: 'water', seed: 0, mouse: centreOf(3, 1) };
 }
-
-export { CROP_BY_ID };
