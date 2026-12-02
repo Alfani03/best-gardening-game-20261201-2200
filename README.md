@@ -1,34 +1,38 @@
-# Sunpatch Garden
-[![make.fun · best-gardening-game-20261201-2200](https://make.fun/badge/best-gardening-game-20261201-2200.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
-[![rank](https://make.fun/badge/best-gardening-game-20261201-2200/Alfani03/best-gardening-game-20261201-2200/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
-[![reward](https://make.fun/badge/best-gardening-game-20261201-2200/Alfani03/best-gardening-game-20261201-2200/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![make.fun](https://make.fun/badge.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200)
+[![Built with make.fun](https://make.fun/badge-built-with.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200)
+[![Entry](https://make.fun/badge-entry.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200)
 
-An original gardening game for the [make.fun bounty](https://make.fun/bounty/best-gardening-game-20261201-2200): Mira tends her hillside garden through a full year of 28 days and four seasons.
+# Sunpetal Acres
 
-Plant five original crops (Sproutbean, Sunpetal, Ember Carrot, Dewberry, Moonmelon) in 24 beds, water them with the watering can — crops only grow on damp soil, and water carries between days — clear weeds and aphids with the hoe to earn compost, feed growing crops, and harvest ripe ones for coins. Each season pays one crop +50%, rain waters every bed for free, dry spells parch the soil, and the year ends after Day 28 with a gardener rating. Earn 150 coins to reach the goal.
+A tiny original gardening game for the [best-gardening-game-20261201-2200 bounty](https://make.fun/bounty/best-gardening-game-20261201-2200) on make.fun.
 
-## How to play
+Plant five original crops in 32 garden beds, water them every day, clear
+pests and weeds with the trowel, and harvest when ripe. Crops pay off on
+different schedules — fast Sunpetals fund slow Star Squashes — and the
+season's favourite crop sells for +50%. Water and soil moisture carry
+between days; winter growth runs at half speed. One year lasts 28 days
+across Spring, Summer, Autumn and Winter, shown on the season calendar.
 
-- **1-5** select tools: Plant, Watering Can, Hoe, Compost, Harvest (or click them)
-- Click a bed to use the selected tool; click a seed in the shop to buy/select it
-- **Space** ends the day — watered crops grow overnight
-- **H** help, **M** sound, **R** restart
+## Play
 
-## Run it
+Open `game/index.html` in a desktop browser (or run `node serve.ts` and
+open http://localhost:8080). Click a seed card to buy seeds (keys 1–5),
+click a bed to plant, water (Z), harvest (X) or clear (C). Space ends the
+day. All art, sounds and music are original and generated in code — no
+files are loaded over the network.
 
-```sh
-node serve.ts
-# then open http://localhost:8080
-```
+## Layout
 
-Or build the hand-in output:
-
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-```
-
-Screenshots in `screenshots/` are real renders of this game's own code in a desktop browser (`?shot=start|cover|harvest|end`). All art and sounds are original and drawn/synthesised in code — no assets, no network.
+- `game/index.html` — the page
+- `game/src/config.js` — crops, seasons and tuning
+- `game/src/world.js` — garden rules: planting, watering, growth, days
+- `game/src/render.js` — canvas painting: beds, plants, inventory, calendar
+- `game/src/input.js` — mouse and keyboard
+- `game/src/audio.js` — synthesised sounds and music
+- `game/src/shots.js` — deterministic screenshot scenes
+- `game/src/main.js` — boot and game loop
+- `main.ts` — hands the game in (copies `game/` + `screenshots/`, writes `dossier.json`)
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see [LICENSE](LICENSE).
