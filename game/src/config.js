@@ -1,60 +1,29 @@
-// Sunpatch Garden — game tuning: crops, seasons, tools and economy.
-// Every number the rules use lives here, so balancing is one file.
+// Sunpetal Acres — crop, season and tuning data.
+// One clear job: everything the world and renderer need to know about a
+// crop or a season lives here, so balancing never touches game logic.
 export const CANVAS_WIDTH = 1280;
-export const CANVAS_HEIGHT = 800;
-export const COLS = 6;
-export const ROWS = 4;
-export const PLOT_COUNT = COLS * ROWS;
+export const CANVAS_HEIGHT = 720;
+export const GRID_COLS = 8;
+export const GRID_ROWS = 4;
+export const START_COINS = 42;
 export const DAYS_PER_SEASON = 7;
 export const SEASON_COUNT = 4;
-export const TOTAL_DAYS = DAYS_PER_SEASON * SEASON_COUNT;
-export const START_COINS = 30;
-export const GOAL_COINS = 150;
-
 export const SEASONS = [
-  { id: 'spring', name: 'Spring', color: '#7ec850', light: '#e8f7d9', days: 'Days 1-7' },
-  { id: 'summer', name: 'Summer', color: '#f2b705', light: '#fdf3cf', days: 'Days 8-14' },
-  { id: 'autumn', name: 'Autumn', color: '#e07b39', light: '#fdeeda', days: 'Days 15-21' },
-  { id: 'winter', name: 'Winter', color: '#7fb3d5', light: '#e2eef7', days: 'Days 22-28' },
+  { name: 'Spring', short: 'SPR', sky: '#bfe8c9', soil: '#7a5230', accent: '#3f9e57', leaf: '#57b368' },
+  { name: 'Summer', short: 'SUM', sky: '#ffe9a8', soil: '#8a5a33', accent: '#e08a1e', leaf: '#2f9e4f' },
+  { name: 'Autumn', short: 'AUT', sky: '#ffd9a0', soil: '#7c4a28', accent: '#c25e1e', leaf: '#d97b2b' },
+  { name: 'Winter', short: 'WIN', sky: '#dfeef7', soil: '#6b4a35', accent: '#4a7fa5', leaf: '#7fae8a' },
 ];
-
-// Crops: cost to buy one seed, days of watered growth to ripen, base sell
-// price, and the season that pays a 50% bonus. Schedules differ on purpose:
-// Sproutbean is fast and cheap, Moonmelon is slow and rich.
+// Crops pay off on different schedules: fast cheap ones fund the slow rich ones.
+// favourite is the season that pays +50% at market; winter halves growth.
 export const CROPS = [
-  { id: 'bean', name: 'Sproutbean', cost: 2, sell: 5, growDays: 2, bonusSeason: null, leaf: '#3f9e4d', fruit: '#7ed957', blurb: 'Fast & cheap' },
-  { id: 'petal', name: 'Sunpetal', cost: 4, sell: 10, growDays: 3, bonusSeason: 'summer', leaf: '#2f8f3a', fruit: '#ffb703', blurb: 'Summer star' },
-  { id: 'carrot', name: 'Ember Carrot', cost: 3, sell: 8, growDays: 3, bonusSeason: 'autumn', leaf: '#4c9a2a', fruit: '#ff7b24', blurb: 'Autumn ember' },
-  { id: 'berry', name: 'Dewberry', cost: 5, sell: 14, growDays: 4, bonusSeason: 'spring', leaf: '#5b7d3a', fruit: '#8e44ad', blurb: 'Spring jewel' },
-  { id: 'melon', name: 'Moonmelon', cost: 8, sell: 22, growDays: 5, bonusSeason: 'summer', leaf: '#2e7d32', fruit: '#b8e986', blurb: 'Slow & rich' },
+  { id: 'sunpetal', name: 'Sunpetal', seedCost: 3, growDays: 2, sell: 8, favourite: 1, colour: '#f2c230', petal: '#ffd94d', leaf: '#3f9e57', shape: 'flower' },
+  { id: 'embercarrot', name: 'Ember Carrot', seedCost: 5, growDays: 3, sell: 14, favourite: 2, colour: '#e86a1e', petal: '#ff8c42', leaf: '#2f7d43', shape: 'root' },
+  { id: 'dewberry', name: 'Dewberry', seedCost: 7, growDays: 4, sell: 20, favourite: 0, colour: '#7a5cff', petal: '#9b7bff', leaf: '#3f9e57', shape: 'berry' },
+  { id: 'moonmelon', name: 'Moonmelon', seedCost: 9, growDays: 5, sell: 30, favourite: 2, colour: '#3fae6a', petal: '#7ed491', leaf: '#2f7d43', shape: 'melon' },
+  { id: 'starsquash', name: 'Star Squash', seedCost: 12, growDays: 6, sell: 42, favourite: 1, colour: '#f2a007', petal: '#ffc53d', leaf: '#57b368', shape: 'squash' },
 ];
-
-export const CROP_BY_ID = Object.fromEntries(CROPS.map((c) => [c.id, c]));
-
-export const TOOLS = [
-  { id: 'plant', name: 'Plant', key: '1', hint: 'Click a bed to plant the chosen seed' },
-  { id: 'water', name: 'Watering Can', key: '2', hint: 'Click a bed to water it (crops only grow when damp)' },
-  { id: 'hoe', name: 'Hoe', key: '3', hint: 'Click a weed or aphids to clear them' },
-  { id: 'compost', name: 'Compost', key: '4', hint: 'Click a growing crop to feed it +1 growth day' },
-  { id: 'harvest', name: 'Harvest', key: '5', hint: 'Click a glowing ripe crop to pick it' },
-];
-
-export const WEATHERS = [
-  { id: 'sunny', name: 'Sunny', effect: 'Crops grow as watered' },
-  { id: 'rain', name: 'Rainy', effect: 'Rain waters every bed +1' },
-  { id: 'cloud', name: 'Cloudy', effect: 'Soil dries slowly' },
-  { id: 'dry', name: 'Dry Spell', effect: 'Soil dries an extra step' },
-];
-
-export function seasonOfDay(day) {
-  return SEASONS[Math.min(SEASON_COUNT - 1, Math.floor((day - 1) / DAYS_PER_SEASON))];
-}
-
-export function seasonBonus(crop, day) {
-  if (!crop.bonusSeason) return 0;
-  return seasonOfDay(day).id === crop.bonusSeason ? Math.round(crop.sell / 2) : 0;
-}
-
-export function sellPrice(crop, day) {
-  return crop.sell + seasonBonus(crop, day);
-}
+export const TOOLS = ['plant', 'water', 'harvest', 'clear'];
+export const TOOL_NAMES = { plant: 'Plant', water: 'Water', harvest: 'Harvest', clear: 'Trowel' };
+export const STEP = 1 / 60;
+export const BEST_KEY = 'sunpetal-acres-best';
